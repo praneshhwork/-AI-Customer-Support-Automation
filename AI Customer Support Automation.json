@@ -1,0 +1,512 @@
+{
+  "name": "AI Customer Support Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer-support",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6b05ed83-2aa4-4491-9dd7-81f6e80f0f47",
+      "name": "Webhook",
+      "webhookId": "c806390a-5d13-4e16-ae94-228e5763743b"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "54d4c480-aca1-46e5-9282-f39e89b66d67",
+              "name": "body.customerName",
+              "value": "={{ $json.body.customerName }}",
+              "type": "string"
+            },
+            {
+              "id": "e40cba44-9735-4bed-90b9-4971007f6c10",
+              "name": "body.email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "10c850a7-923b-4014-a7dd-bdbb862d62f6",
+              "name": "body.query",
+              "value": "={{ $json.body.query }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2c1e0aea-bc9f-4d05-bcfb-0df0e2ba1e92",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const customer = $json.body || $json;\nconst query = String(customer.query || \"\").toLowerCase();\n\nlet category = \"General\";\nlet reply = \"\";\nlet priority = \"Normal\";\n\n// Detect pricing queries\nif (/\\b(price|cost|pricing)\\b/i.test(query)) {\n  category = \"Pricing\";\n reply = `Hello ${customer.customerName},\n\nThank you for contacting us!\n\nWe would be happy to share our pricing information.\n\nBest regards,\nCustomer Support Team`;\n}\n\n// Detect refund queries\nelse if (/\\b(refund|return|cancel|cancellation)\\b/i.test(query)) {\n  category = \"Refund\";\n reply = `Hello ${customer.customerName},\n\nThank you for contacting us!\n\nWe would be happy to share our pricing information.\n\nBest regards,\nCustomer Support Team`;\n}\n\n// Detect support queries\nelse if (/\\b(help|support|issue|problem|error)\\b/i.test(query)) {\n  category = \"Support\";\n reply = `Hello ${customer.customerName},\n\nThank you for contacting us!\n\nWe would be happy to share our pricing information.\n\nBest regards,\nCustomer Support Team`;\n\n}\n\n\n// Default response\nelse {\n  category = \"General\";\n  priority = \"Review\";\n\n  reply = `Hello ${customer.customerName},\n\nThank you for contacting us!\n\nWe have received your query and our support team will review it shortly.\n\nWe appreciate your patience.\n\nBest regards,\nCustomer Support Team`;\n}\n\n\n// Basic sentiment and urgency detection\nconst negativeWords = /\\b(angry|frustrated|terrible|unacceptable|disappointed|urgent|immediately|broken|failed)\\b/i;\n\nconst sentiment = negativeWords.test(query)\n  ? \"Negative/Urgent\"\n  : \"Neutral\";\n\nif (sentiment === \"Negative/Urgent\") {\n  priority = \"High\";\n}\n\nreturn {\n  json: {\n    timestamp: new Date().toISOString(),\n    customerName: customer.customerName,\n    email: customer.email,\n    query: customer.query,\n    category,\n    reply,\n    sentiment,\n    priority\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "0a3e69e9-39cb-4423-87e3-d472e0998509",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Pricing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f8531f19-4782-47bf-811b-f407eb05f066"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "7aac8342-b06b-47af-9a21-6c4464602793",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Refund",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "9c2116d6-d53b-416c-9964-117079379056",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Support",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "3bbba431-0c54-43c0-87be-a0cf5e59f97b",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "General",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "a621f645-0ed9-4d9b-a302-77e563329aac",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Lxy8Ah64KvE2WVE9MTbqtd_7WUFgrGTt-NIMnGj02as",
+          "mode": "list",
+          "cachedResultName": "Customer Support Query Logs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Lxy8Ah64KvE2WVE9MTbqtd_7WUFgrGTt-NIMnGj02as/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Lxy8Ah64KvE2WVE9MTbqtd_7WUFgrGTt-NIMnGj02as/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $('Code in JavaScript').item.json.timestamp }}",
+            "Category": "={{ $('Code in JavaScript').item.json.category }}",
+            "Priority": "={{ $('Code in JavaScript').item.json.priority }}",
+            "Sentiment": "={{ $('Code in JavaScript').item.json.sentiment }}",
+            "Email": "={{ $('Edit Fields').item.json.body.email }}",
+            "Customer Name": "={{ $('Edit Fields').item.json.body.customerName }}",
+            "Query": "={{ $('Edit Fields').item.json.body.query }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Query",
+              "displayName": "Query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sentiment",
+              "displayName": "Sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        -32
+      ],
+      "id": "d8807928-c119-4a21-a947-fbcb07d0b246",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m7HYBdfcaHTublSo",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "praneshhwork@gmail.com",
+        "subject": "=We received your query - {{ $json.category }}",
+        "emailType": "text",
+        "message": "={{ $json.reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        272
+      ],
+      "id": "4b69afd1-d507-4de7-a7f2-0307a557a5a4",
+      "name": "General",
+      "webhookId": "b77effa0-53eb-4f96-a66b-b0ede8b021e8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2NNXWbI2rSm5cvIn",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "praneshhwork@gmail.com",
+        "subject": "=We received your query - {{ $('Code in JavaScript').item.json.category }}",
+        "emailType": "text",
+        "message": "={{ $('Code in JavaScript').item.json.reply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        96
+      ],
+      "id": "8c7f1893-a402-4eac-83e4-ada4663e933a",
+      "name": "Support",
+      "webhookId": "20ef25c5-89cc-4808-98fc-7602ef96af6d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2NNXWbI2rSm5cvIn",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "praneshhwork@gmail.com",
+        "subject": "=We received your query - {{ $('Code in JavaScript').item.json.category }}",
+        "emailType": "text",
+        "message": "={{ $('Code in JavaScript').item.json.reply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "7c8ae741-2696-4153-a8b0-ec9cc5e8d4ea",
+      "name": "Refund",
+      "webhookId": "db2b5d8f-f81b-4ccf-9fc4-f77f999a8f94",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2NNXWbI2rSm5cvIn",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "praneshhwork@gmail.com",
+        "subject": "=we received your query  {{ $('Code in JavaScript').item.json.category }}",
+        "emailType": "text",
+        "message": "={{ $('Code in JavaScript').item.json.reply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        -256
+      ],
+      "id": "9c6d364e-3d2a-4173-8205-7e7cb18f6107",
+      "name": "pricing",
+      "webhookId": "ceee462d-f978-45c1-901a-11d6ac15fc6d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2NNXWbI2rSm5cvIn",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "pricing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refund",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Support",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "General",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "General": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refund": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pricing": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0738194d-90bd-4be0-87d5-6904b1595e2e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e605f19d96f2b29841820c358776327485a317a6b047d3223ac32ef37f11ea7d"
+  },
+  "nodeGroups": [],
+  "id": "BQPFJsPRCr8cY0p5",
+  "tags": []
+}
